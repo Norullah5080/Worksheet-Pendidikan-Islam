@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Worksheet Interaktif: Istinjak Suatu Tuntutan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- JS for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #374151;
+        }
+        .quiz-option {
+            transition: all 0.2s ease-in-out;
+        }
+        .quiz-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #d1fae5 !important;
+            border-color: #10b981 !important;
+        }
+        .incorrect {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+        }
+        .certificate-container {
+            background: linear-gradient(135deg, #f0fff4, #e6fffa);
+            border: 10px solid transparent;
+            border-image: linear-gradient(135deg, #48bb78, #38b2ac) 1;
+            padding: 2rem;
+            text-align: center;
+        }
+        .certificate-title {
+            font-family: 'Georgia', serif;
+            color: #2c7a7b;
+            font-size: 2.5rem;
+        }
+        .student-name {
+            color: #2d3748;
+            border-bottom: 2px solid #4fd1c5;
+            padding-bottom: 5px;
+            display: inline-block;
+            font-size: 2rem;
+        }
+        @media (max-width: 640px) {
+            .certificate-title {
+                font-size: 2rem;
+            }
+            .student-name {
+                font-size: 1.5rem;
+            }
+        }
+        .modal {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-4xl">
+        <!-- Header Kuiz -->
+        <div class="text-center mb-8 p-6 bg-white rounded-xl shadow-lg" style="background-image: url('https://www.transparenttextures.com/patterns/az-subtle.png');">
+            <h1 class="text-3xl sm:text-4xl font-bold text-teal-700">Kuiz Interaktif Pendidikan Islam</h1>
+            <p class="text-xl text-teal-600 mt-2">Topik: Istinjak Suatu Tuntutan</p>
+        </div>
+
+        <!-- Borang Maklumat Murid -->
+        <div id="student-info" class="bg-white p-6 rounded-xl shadow-md mb-8">
+            <h2 class="text-2xl font-semibold mb-4 text-gray-700">Sila isi maklumat anda:</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="studentName" class="block text-sm font-medium text-gray-600 mb-1">Nama Murid:</label>
+                    <input type="text" id="studentName" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Contoh: Ali bin Ahmad">
+                </div>
+                <div>
+                    <label for="studentClass" class="block text-sm font-medium text-gray-600 mb-1">Kelas:</label>
+                    <input type="text" id="studentClass" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500" placeholder="Contoh: 1 Amanah">
+                </div>
+            </div>
+        </div>
+
+        <!-- Bahagian Soalan Aneka Pilihan -->
+        <div id="quiz-section">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-700">Bahagian A: Soalan Aneka Pilihan (8 Markah)</h2>
+            <div id="mcq-questions" class="space-y-6">
+                <!-- Soalan akan dimasukkan oleh JavaScript -->
+            </div>
+
+            <!-- Bahagian Soalan KBAT -->
+            <h2 class="text-2xl font-semibold mt-10 mb-6 text-gray-700">Bahagian B: Soalan KBAT (4 Markah)</h2>
+            <div id="kbat-questions" class="space-y-6">
+                <!-- Soalan KBAT akan dimasukkan oleh JavaScript -->
+            </div>
+
+            <!-- Butang Hantar -->
+            <div class="text-center mt-10">
+                <button onclick="submitQuiz()" class="bg-teal-600 text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-teal-700 focus:outline-none focus:ring-4 focus:ring-teal-300 transition-transform transform hover:scale-105">
+                    Hantar Jawapan
+                </button>
+            </div>
+        </div>
+
+        <!-- Paparan Keputusan -->
+        <div id="result-section" class="hidden text-center bg-white p-8 rounded-xl shadow-lg mt-8">
+            <h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-4"></h2>
+            <p id="result-score" class="text-5xl font-bold text-teal-600 mb-6"></p>
+            <div id="certificate-button-container"></div>
+        </div>
+        
+        <!-- Paparan Sijil -->
+        <div id="certificate-section" class="hidden mt-8">
+            <div id="certificate-content" class="certificate-container rounded-lg shadow-2xl">
+                <h1 class="certificate-title font-bold mb-4">Sijil Pencapaian</h1>
+                <p class="text-lg text-gray-600 mb-6">Dengan bangganya dianugerahkan kepada:</p>
+                <h2 id="cert-student-name" class="student-name font-medium mb-6"></h2>
+                <p class="text-lg text-gray-600 mb-4">di atas kejayaan cemerlang dalam menyelesaikan:</p>
+                <p class="text-2xl font-semibold text-teal-800 mb-4">"Kuiz Istinjak: Suatu Tuntutan"</p>
+                <p class="text-lg text-gray-600">dengan markah:</p>
+                <p id="cert-score" class="text-3xl font-bold text-gray-700 mb-8"></p>
+                <p id="cert-date" class="text-md text-gray-500"></p>
+            </div>
+            <div class="text-center mt-6">
+                <button onclick="downloadPDF()" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-transform transform hover:scale-105">
+                    Muat Turun Sijil (PDF)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const mcqQuestions = [
+            {
+                question: "1. Apakah maksud istinjak dari segi bahasa?",
+                options: ["Kesucian", "Bersih", "Selamat daripada penyakit", "Menghilangkan najis"],
+                answer: "Selamat daripada penyakit"
+            },
+            {
+                question: "2. Apakah hukum beristinjak selepas membuang air?",
+                options: ["Sunat", "Harus", "Makruh", "Wajib"],
+                answer: "Wajib"
+            },
+            {
+                question: "3. Apakah akibat utama jika seseorang tidak beristinjak dengan betul?",
+                options: ["Mendapat pahala", "Ibadat solatnya tidak sah", "Kesihatannya terjamin", "Dimurkai masyarakat"],
+                answer: "Ibadat solatnya tidak sah"
+            },
+            {
+                question: "4. Manakah antara berikut BUKAN alat yang boleh digunakan untuk beristinjak?",
+                options: ["Air mutlak", "Batu", "Kertas", "Tulang"],
+                answer: "Tulang"
+            },
+            {
+                question: "5. Apakah adab yang betul ketika melangkah masuk ke dalam tandas?",
+                options: ["Melangkah dengan kaki kanan", "Membaca doa keluar tandas", "Melangkah dengan kaki kiri", "Menutup kepala sahaja"],
+                answer: "Melangkah dengan kaki kiri"
+            },
+            {
+                question: "6. Menurut 'Kunci Ilmu' dalam bahan rujukan, apakah syarat untuk menggunakan tisu basah bagi tujuan beristinjak?",
+                options: ["Tidak sah sama sekali", "Sah jika digunakan tiga kali", "Sah jika didahului dengan tisu kering", "Sah jika ditambah dengan sabun"],
+                answer: "Sah jika didahului dengan tisu kering"
+            },
+            {
+                question: "7. Manakah antara berikut merupakan tempat yang DILARANG untuk membuang air?",
+                options: ["Di dalam tandas awam", "Di dalam lubang tanah", "Di dalam longkang", "Di dalam semak"],
+                answer: "Di dalam lubang tanah"
+            },
+            {
+                question: "8. Apakah yang perlu dilakukan sejurus melangkah keluar dari tandas?",
+                options: ["Melangkah keluar dengan kaki kiri dan membaca doa", "Melangkah keluar dengan kaki kanan dan membaca doa", "Membasuh tangan sahaja", "Terus beredar"],
+                answer: "Melangkah keluar dengan kaki kanan dan membaca doa"
+            }
+        ];
+
+        const kbatQuestions = [
+            {
+                question: "1. Pada zaman dahulu, sesetengah orang membuang air di dalam lubang tanah. Berdasarkan pengetahuan anda tentang adab beristinjak, huraikan mengapa perbuatan ini dilarang dalam Islam.",
+                id: "kbat1"
+            },
+            {
+                question: "2. Anda melihat rakan anda tidak membersihkan diri dengan sempurna selepas menggunakan tandas sekolah. Sebagai seorang rakan yang prihatin, bagaimanakah cara terbaik anda untuk menasihatinya tanpa membuatnya berasa malu?",
+                id: "kbat2"
+            }
+        ];
+
+        // Fungsi untuk memaparkan soalan
+        function displayQuestions() {
+            const mcqContainer = document.getElementById('mcq-questions');
+            mcqQuestions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'bg-white p-6 rounded-lg shadow-sm border border-gray-200';
+                
+                let optionsHTML = '';
+                q.options.forEach(option => {
+                    optionsHTML += `
+                        <label class="block bg-gray-100 p-4 rounded-lg border-2 border-transparent cursor-pointer quiz-option hover:bg-teal-50">
+                            <input type="radio" name="question${index}" value="${option}" class="mr-3">
+                            ${option}
+                        </label>
+                    `;
+                });
+
+                questionDiv.innerHTML = `
+                    <p class="text-lg font-medium mb-4">${q.question}</p>
+                    <div class="space-y-3">${optionsHTML}</div>
+                `;
+                mcqContainer.appendChild(questionDiv);
+            });
+
+            const kbatContainer = document.getElementById('kbat-questions');
+            kbatQuestions.forEach(q => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'bg-white p-6 rounded-lg shadow-sm border border-gray-200';
+                questionDiv.innerHTML = `
+                    <p class="text-lg font-medium mb-4">${q.question}</p>
+                    <textarea id="${q.id}" rows="4" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500" placeholder="Tulis jawapan anda di sini..."></textarea>
+                `;
+                kbatContainer.appendChild(questionDiv);
+            });
+        }
+
+        // Fungsi untuk menghantar kuiz
+        function submitQuiz() {
+            const studentName = document.getElementById('studentName').value.trim();
+            const studentClass = document.getElementById('studentClass').value.trim();
+
+            if (!studentName || !studentClass) {
+                alert("Sila masukkan Nama dan Kelas anda sebelum menghantar.");
+                return;
+            }
+
+            let score = 0;
+            mcqQuestions.forEach((q, index) => {
+                const selectedOption = document.querySelector(`input[name="question${index}"]:checked`);
+                const labels = document.querySelectorAll(`input[name="question${index}"]`);
+                
+                labels.forEach(labelInput => {
+                    const parentLabel = labelInput.parentElement;
+                    if (labelInput.value === q.answer) {
+                        parentLabel.classList.add('correct');
+                    }
+                });
+
+                if (selectedOption) {
+                    const parentLabel = selectedOption.parentElement;
+                    if (selectedOption.value === q.answer) {
+                        score++;
+                    } else {
+                        parentLabel.classList.add('incorrect');
+                    }
+                }
+            });
+
+            // Papar keputusan
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('student-info').classList.add('hidden');
+            
+            const resultSection = document.getElementById('result-section');
+            resultSection.classList.remove('hidden');
+
+            document.getElementById('result-title').innerText = `Tahniah, ${studentName}!`;
+            document.getElementById('result-score').innerText = `${score} / 8`;
+
+            // Papar butang sijil jika layak
+            if (score >= 5) {
+                const certButtonContainer = document.getElementById('certificate-button-container');
+                certButtonContainer.innerHTML = `
+                    <p class="text-green-600 mb-4">Anda layak menerima sijil! Klik butang di bawah.</p>
+                    <button onclick="generateCertificate(${score})" class="bg-green-500 text-white font-bold py-3 px-8 rounded-lg text-lg hover:bg-green-600 focus:outline-none focus:ring-4 focus:ring-green-300 transition-transform transform hover:scale-105">
+                        Jana Sijil
+                    </button>
+                `;
+            } else {
+                 document.getElementById('certificate-button-container').innerHTML = `
+                    <p class="text-red-600 mb-4">Belajar lagi dan cuba sekali lagi untuk mendapatkan sijil!</p>
+                `;
+            }
+
+            // Disable semua input selepas hantar
+            const allInputs = document.querySelectorAll('input[type="radio"], textarea');
+            allInputs.forEach(input => input.disabled = true);
+        }
+
+        // Fungsi untuk jana sijil
+        function generateCertificate(score) {
+            const studentName = document.getElementById('studentName').value;
+            document.getElementById('certificate-section').classList.remove('hidden');
+            document.getElementById('result-section').classList.add('hidden');
+            
+            document.getElementById('cert-student-name').innerText = studentName;
+            document.getElementById('cert-score').innerText = `${score} / 8`;
+            
+            const today = new Date();
+            const dateOptions = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('cert-date').innerText = `Tarikh: ${today.toLocaleDateString('ms-MY', dateOptions)}`;
+            
+            // Scroll ke sijil
+            document.getElementById('certificate-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Fungsi untuk muat turun sijil sebagai PDF
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const element = document.getElementById('certificate-content');
+            
+            const originalMargin = element.style.margin;
+            element.style.margin = "0";
+
+            html2canvas(element, { scale: 2 }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF({
+                    orientation: 'landscape',
+                    unit: 'px',
+                    format: [canvas.width, canvas.height]
+                });
+                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+                const studentName = document.getElementById('studentName').value;
+                pdf.save(`Sijil-Kuiz-Istinjak-${studentName}.pdf`);
+                
+                element.style.margin = originalMargin;
+            });
+        }
+        
+        // Expose functions to the global scope for onclick attributes
+        window.submitQuiz = submitQuiz;
+        window.displayQuestions = displayQuestions;
+        window.generateCertificate = generateCertificate;
+        window.downloadPDF = downloadPDF;
+        
+        // Panggil fungsi untuk memaparkan soalan apabila halaman dimuatkan
+        window.onload = displayQuestions;
+    </script>
+</body>
+</html>
